@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3a2c5e 0%, #211a3d 55%, #150f2a 100%);
+    color: #f5eedd;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 14px 12px 10px;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    width: min(1172px, 98vw);
+    display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand .lamp {
+    width: 34px; height: 42px; border-radius: 50% 50% 46% 46%;
+    background: radial-gradient(circle at 38% 32%, #ffe9a8, #f2762e 68%, #c94f3d);
+    box-shadow: 0 0 22px rgba(255,170,80,.75), inset 0 0 0 2px rgba(120,40,25,.35);
+    position: relative; flex: none;
+  }
+  .brand .lamp::before, .brand .lamp::after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 5px; border-radius: 2px; background: #5a3423;
+  }
+  .brand .lamp::before { top: -4px; } .brand .lamp::after { bottom: -4px; }
+  .brand h1 { font-size: 24px; white-space: nowrap; letter-spacing: .4px; line-height: 1; }
+  .brand h1 span { color: #ffb35c; }
+  .brand p { font-size: 12.5px; color: #cbbfe0; margin-top: 3px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .pill {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px; padding: 7px 13px; font-size: 14px; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .pill b { color: #ffd98a; }
+  #counter { font-size: 17px; font-weight: 700; background: linear-gradient(180deg,#4a3568,#35255a); border-color: rgba(255,200,120,.45); }
+  #counter .remain { color: #ffb35c; }
+  button {
+    font: inherit; cursor: pointer; color: #f5eedd;
+    background: linear-gradient(180deg, #54407a, #3d2c5e);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
+    padding: 7px 14px; font-size: 14px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+    transition: transform .08s ease, filter .15s ease;
+  }
+  button:hover { filter: brightness(1.18); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .42; cursor: default; filter: none; }
+  button.primary { background: linear-gradient(180deg, #f2a541, #d96a2e); color: #2c1608; border-color: #ffd98a; }
+  main { position: relative; margin-top: 12px; width: min(1172px, 98vw); }
+  canvas#board {
+    width: 100%; height: auto; display: block; border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.14);
+    cursor: crosshair; background: #241c3a;
+  }
+  footer {
+    width: min(1172px, 98vw); margin-top: 10px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  #dots { display: flex; gap: 8px; align-items: center; }
+  #dots .dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,.4); color: transparent;
+    display: grid; place-items: center; font-size: 14px; font-weight: 800;
+    transition: all .25s ease;
+  }
+  #dots .dot.on {
+    border-style: solid; border-color: #7ee2a0; background: #2e7d4f; color: #eafff0;
+    box-shadow: 0 0 12px rgba(110,230,150,.55);
+  }
+  #message { font-size: 16px; color: #ffe3ae; min-height: 22px; font-weight: 600; }
+  .keys { margin-left: auto; font-size: 12.5px; color: #a99cc4; }
+  .keys b { color: #e6dcf5; background: rgba(255,255,255,.1); border-radius: 4px; padding: 1px 6px; font-weight: 600; }
+  .overlay {
+    position: absolute; inset: 0; border-radius: 18px;
+    background: rgba(18,12,38,.72); backdrop-filter: blur(3px);
+    display: none; place-items: center; z-index: 5; padding: 18px;
+  }
+  .overlay.show { display: grid; }
+  .card {
+    background: linear-gradient(180deg, #3d2c63, #2a1e4c);
+    border: 1px solid rgba(255,210,140,.4); border-radius: 20px;
+    padding: 26px 30px; text-align: center; max-width: 880px; width: 100%;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .card h2 { font-size: 32px; margin-bottom: 6px; }
+  .card h2 span { color: #ffb35c; }
+  .card .sub { color: #cbbfe0; font-size: 15px; margin-bottom: 18px; }
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .level-btn {
+    padding: 10px 10px 12px; border-radius: 14px; text-align: center;
+    background: rgba(255,255,255,.06);
+  }
+  .level-btn canvas { width: 100%; height: auto; border-radius: 9px; display: block; margin-bottom: 8px; }
+  .level-btn .lname { font-size: 16px; font-weight: 700; display: block; }
+  .level-btn .lmeta { font-size: 12.5px; color: #cbbfe0; display: block; margin-top: 2px; }
+  .level-btn .lstars { color: #ffd154; font-size: 16px; letter-spacing: 2px; display: block; margin-top: 3px; min-height: 20px; }
+  .big-stars { font-size: 52px; letter-spacing: 10px; color: #ffd154; text-shadow: 0 0 24px rgba(255,200,80,.65); line-height: 1.15; }
+  .big-stars .dim { color: rgba(255,255,255,.22); text-shadow: none; }
+  .stats { display: flex; gap: 12px; justify-content: center; margin: 14px 0 20px; flex-wrap: wrap; }
+  .stats .stat { background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 18px; min-width: 110px; }
+  .stats .stat b { display: block; font-size: 23px; color: #ffd98a; }
+  .stats .stat span { font-size: 12px; color: #cbbfe0; text-transform: uppercase; letter-spacing: 1px; }
+  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .row button { font-size: 16px; padding: 11px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="lamp"></div>
+    <div>
+      <h1>Twin <span>Lanterns</span></h1>
+      <p>Spot the difference</p>
+    </div>
+  </div>
+  <div class="pill" id="levelName">Harbor Dusk</div>
+  <div class="pill" id="counter">Found <b>0/6</b> &middot; <span class="remain">6 remaining</span></div>
+  <div class="pill" id="timer">&#9201; <b>0:00</b></div>
+  <button id="hintBtn" title="Hint (H)">&#128161; Hint &times;3</button>
+  <button id="pauseBtn" title="Pause (P)">&#10073;&#10073;</button>
+  <button id="restartBtn" title="Restart (R)">&#8635;</button>
+  <button id="muteBtn" title="Mute (M)">&#128266;</button>
+  <button id="menuBtn" title="Levels">Levels</button>
+</header>
+
+<main id="stage">
+  <canvas id="board" width="1172" height="466"></canvas>
+
+  <div class="overlay" id="menuOverlay">
+    <div class="card">
+      <h2>Choose a <span>picture pair</span></h2>
+      <p class="sub">Two near-identical scenes, a few quiet changes. Click a difference on either picture to mark it.
+      Wrong clicks cost +5s. Hints are precious.</p>
+      <div class="levels" id="levelGrid"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="completeOverlay">
+    <div class="card" style="max-width:560px">
+      <h2 id="completeTitle">Picture <span>complete!</span></h2>
+      <div class="big-stars" id="completeStars">&#9733;&#9733;&#9733;</div>
+      <div class="stats">
+        <div class="stat"><b id="statTime">0:00</b><span>Time</span></div>
+        <div class="stat"><b id="statMiss">0</b><span>Mistakes</span></div>
+        <div class="stat"><b id="statHint">0</b><span>Hints used</span></div>
+      </div>
+      <div class="row">
+        <button id="againBtn">Play again</button>
+        <button id="nextBtn" class="primary">Next picture &#8594;</button>
+        <button id="completeMenuBtn">Levels</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="pauseOverlay">
+    <div class="card" style="max-width:420px">
+      <h2>Paused</h2>
+      <p class="sub">The lanterns will wait for you.</p>
+      <div class="row">
+        <button id="resumeBtn" class="primary">Resume</button>
+        <button id="pauseRestartBtn">Restart</button>
+        <button id="pauseMenuBtn">Levels</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div id="dots"></div>
+  <div id="message">Click a difference on either picture.</div>
+  <div class="keys"><b>Arrows</b> move cursor &middot; <b>Enter</b> guess &middot; <b>H</b> hint &middot; <b>R</b> restart &middot; <b>P</b> pause &middot; <b>M</b> mute &middot; <b>1-4</b> level</div>
+</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
